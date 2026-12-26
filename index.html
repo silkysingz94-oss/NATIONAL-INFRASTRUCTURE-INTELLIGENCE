@@ -1,0 +1,887 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SILKYSINGZ GEOAI | Gambia Infrastructure Intelligence</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+:root {
+ --red:#CE1126;
+ --blue:#0C1C8C;
+ --green:#3A7728;
+ --ink:#172033;
+ --muted:#718096;
+ --line:#dfe5ee;
+ --bg:#eef2f7;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Arial,sans-serif;color:var(--ink)}
+body{overflow:hidden;background:var(--bg)}
+
+header{
+ height:76px;background:var(--blue);color:white;
+ border-bottom:5px solid var(--red);
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 18px;gap:12px
+}
+.brand{display:flex;align-items:center;gap:12px}
+.flag{width:35px;height:25px;display:flex;flex-direction:column;gap:2px}
+.flag span:nth-child(1){background:var(--red);flex:1}
+.flag span:nth-child(2){background:white;flex:1}
+.flag span:nth-child(3){background:var(--blue);flex:1}
+.flag span:nth-child(4){background:white;flex:1}
+.flag span:nth-child(5){background:var(--green);flex:1}
+.brand h1{font-size:16px;margin:0}
+.brand small{display:block;color:#cbd5ff;font-size:10px;margin-top:4px}
+.head-right{text-align:right;font-size:10px;color:#dbe4ff}
+.head-right strong{display:block;color:white;font-size:12px;margin-bottom:4px}
+
+.dashboard{
+ height:calc(100dvh - 115px);
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:9px;padding:9px;min-height:0
+}
+.panel{
+ min-width:0;min-height:0;background:white;
+ border:1px solid var(--line);border-radius:9px;
+ display:flex;flex-direction:column;overflow:hidden
+}
+.panel-title{
+ flex-shrink:0;padding:12px 14px;background:#f8faff;
+ border-bottom:1px solid var(--line);
+ color:var(--blue);font-size:11px;font-weight:800;letter-spacing:.7px
+}
+.scroll{
+ flex:1;min-height:0;overflow-y:auto;padding:13px;
+ scrollbar-width:thin
+}
+.section{
+ font-size:11px;color:var(--blue);font-weight:800;
+ text-transform:uppercase;letter-spacing:.6px;margin:16px 0 9px
+}
+.section:first-child{margin-top:2px}
+select,button{
+ width:100%;padding:9px;border:1px solid #d5dce7;
+ background:white;border-radius:6px;font-size:11px;color:var(--ink)
+}
+button{cursor:pointer;font-weight:bold}
+button.primary{background:var(--blue);color:white;border-color:var(--blue)}
+button.secondary{background:#f4f6fa}
+button:disabled{opacity:.5;cursor:wait}
+.sector{
+ display:flex;align-items:center;gap:8px;
+ padding:9px 7px;border:1px solid var(--line);
+ border-radius:6px;margin-bottom:6px;font-size:11px
+}
+.sector input{accent-color:var(--blue)}
+.sector .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.sector span:nth-of-type(2){flex:1}
+.sector small{color:var(--muted)}
+.status{
+ padding:10px;background:#f0f5ff;border:1px solid #d7e2f5;
+ border-radius:7px;font-size:10px;line-height:1.55;color:#244477;
+ overflow-wrap:anywhere
+}
+.notice{
+ padding:10px;background:#fff8e8;border:1px solid #f2dfac;
+ border-radius:7px;font-size:10px;line-height:1.5;color:#775b19
+}
+#mapPanel{position:relative}
+#map{height:100%;width:100%;flex:1;min-height:0;background:#e9eef3}
+.map-top{
+ position:absolute;z-index:500;top:10px;left:10px;right:10px;
+ display:flex;justify-content:space-between;gap:8px;pointer-events:none
+}
+.map-chip{
+ background:white;border:1px solid var(--line);border-radius:6px;
+ padding:8px 10px;font-size:10px;font-weight:bold;
+ box-shadow:0 2px 8px #0001
+}
+.map-chip em{color:var(--green);font-style:normal}
+.map-bottom{
+ position:absolute;z-index:500;bottom:12px;left:12px;
+ background:white;padding:8px 10px;border-radius:6px;
+ font-size:10px;box-shadow:0 2px 8px #0002;max-width:85%
+}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:#f7f9fc;border:1px solid var(--line);padding:12px;border-radius:8px}
+.kpi small{font-size:10px;color:var(--muted);display:block}
+.kpi strong{font-size:22px;color:var(--blue);display:block;margin-top:5px;overflow-wrap:anywhere}
+.kpi.red strong{color:var(--red)}
+.kpi.green strong{color:var(--green)}
+.stat{margin-bottom:13px}
+.stat-head{display:flex;justify-content:space-between;font-size:10px;margin-bottom:5px;gap:5px}
+.track{height:7px;background:#e9edf3;border-radius:10px;overflow:hidden}
+.bar{height:100%;border-radius:10px}
+.legend{display:flex;align-items:center;gap:8px;font-size:10px;margin:9px 0}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+.log-entry{padding:6px 0;border-bottom:1px solid #e4eaf3}
+.log-entry:last-child{border:0}
+.good{color:#287a3b}
+.bad{color:#b42318}
+.wait{color:#9a6700}
+footer{
+ height:39px;background:#101a36;color:#dbe4ff;
+ display:flex;align-items:center;justify-content:center;
+ text-align:center;font-size:10px;padding:5px
+}
+footer strong{color:white}
+
+@media(max-width:850px){
+ body{overflow:auto}
+ header{height:auto;min-height:76px;padding:12px}
+ .head-right{display:none}
+ .dashboard{height:auto;grid-template-columns:1fr}
+ .panel{min-height:410px}
+ #mapPanel{height:540px}
+ #map{height:100%}
+ footer{height:auto;min-height:39px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="brand">
+  <div class="flag"><span></span><span></span><span></span><span></span><span></span></div>
+  <div>
+   <h1>SILKYSINGZ GEOAI</h1>
+   <small>THE GAMBIA | NATIONAL INFRASTRUCTURE INTELLIGENCE</small>
+  </div>
+ </div>
+ <div class="head-right">
+  <strong>GEOSPATIAL INFRASTRUCTURE DATABASE</strong>
+  GIS • REMOTE SENSING • SPATIAL ANALYSIS
+ </div>
+</header>
+
+<div class="dashboard">
+
+<!-- LEFT PANEL -->
+<section class="panel">
+ <div class="panel-title">01 | DATA & MAP CONTROLS</div>
+ <div class="scroll">
+
+  <div class="section">Study area</div>
+  <select id="area">
+   <option value="all">The Gambia – National</option>
+   <option value="Banjul">Banjul</option>
+   <option value="Kanifing">Kanifing</option>
+   <option value="Brikama">Brikama</option>
+   <option value="Kerewan">Kerewan</option>
+   <option value="Mansakonko">Mansakonko</option>
+   <option value="Janjanbureh">Janjanbureh</option>
+   <option value="Kuntaur">Kuntaur</option>
+   <option value="Basse">Basse</option>
+  </select>
+
+  <div class="section">Infrastructure sectors</div>
+
+  <div class="sector">
+   <input type="checkbox" id="visible_roads" checked>
+   <span class="dot" style="background:#CE1126"></span>
+   <span>Road infrastructure</span><small id="count_roads">—</small>
+  </div>
+  <div class="sector">
+   <input type="checkbox" id="visible_health" checked>
+   <span class="dot" style="background:#0C1C8C"></span>
+   <span>Health infrastructure</span><small id="count_health">—</small>
+  </div>
+  <div class="sector">
+   <input type="checkbox" id="visible_education" checked>
+   <span class="dot" style="background:#3A7728"></span>
+   <span>Education infrastructure</span><small id="count_education">—</small>
+  </div>
+  <div class="sector">
+   <input type="checkbox" id="visible_water" checked>
+   <span class="dot" style="background:#0891b2"></span>
+   <span>Water supply</span><small id="count_water">—</small>
+  </div>
+  <div class="sector">
+   <input type="checkbox" id="visible_irrigation" checked>
+   <span class="dot" style="background:#d97706"></span>
+   <span>Irrigation infrastructure</span><small id="count_irrigation">—</small>
+  </div>
+
+  <div class="section">Online data retrieval</div>
+  <button class="primary" id="loadAll">LOAD ALL ONLINE DATA</button>
+  <div style="height:8px"></div>
+  <button class="secondary" id="reload">RETRY FAILED / REFRESH</button>
+
+  <div class="section">Load individual sectors</div>
+  <div id="individualLoads"></div>
+
+  <div class="section">Basemap</div>
+  <select id="basemap">
+   <option value="osm">OpenStreetMap</option>
+   <option value="satellite">Satellite imagery</option>
+   <option value="terrain">Terrain</option>
+  </select>
+  <div style="height:8px"></div>
+  <button class="secondary" id="zoomCountry">ZOOM TO THE GAMBIA</button>
+
+  <div class="section">Data source</div>
+  <div class="status">
+   OpenStreetMap data retrieved using Overpass API.
+   Online coverage depends on the availability and completeness
+   of community-mapped records.
+  </div>
+
+  <div style="height:10px"></div>
+  <div class="notice">
+   No mapped record does not mean that an infrastructure facility
+   does not exist. Counts are not official national statistics.
+  </div>
+ </div>
+</section>
+
+<!-- CENTRE PANEL -->
+<section class="panel" id="mapPanel">
+ <div class="panel-title">02 | NATIONAL INFRASTRUCTURE MAP</div>
+ <div class="map-top">
+  <div class="map-chip">THE GAMBIA <em>● MAP READY</em></div>
+  <div class="map-chip" id="mapFeatures">0 FEATURES</div>
+ </div>
+ <div id="map"></div>
+ <div class="map-bottom">
+  Interactive map | © OpenStreetMap contributors
+ </div>
+</section>
+
+<!-- RIGHT PANEL -->
+<section class="panel">
+ <div class="panel-title">03 | SPATIAL ANALYTICS & INDICATORS</div>
+ <div class="scroll">
+
+  <div class="section">National data summary</div>
+  <div class="kpis">
+   <div class="kpi">
+    <small>Total mapped features</small>
+    <strong id="total">0</strong>
+   </div>
+   <div class="kpi red">
+    <small>Road features</small>
+    <strong id="roads">0</strong>
+   </div>
+   <div class="kpi">
+    <small>Health & education</small>
+    <strong id="social">0</strong>
+   </div>
+   <div class="kpi green">
+    <small>Water & irrigation</small>
+    <strong id="water">0</strong>
+   </div>
+  </div>
+
+  <div class="section">Sector distribution</div>
+  <div id="sectorStats"></div>
+
+  <div class="section">Map legend</div>
+  <div id="legend"></div>
+
+  <div class="section">Retrieval status</div>
+  <div id="log" class="status">
+   Map initialised. Waiting for online infrastructure data.
+  </div>
+
+  <div class="section">Online references</div>
+  <div class="status">
+   <p><a href="https://www.openstreetmap.org/" target="_blank">OpenStreetMap</a></p>
+   <p><a href="https://www.overpass-api.de/" target="_blank">Overpass API</a></p>
+   <p><a href="https://www.worldbank.org/" target="_blank">World Bank</a></p>
+   <p><a href="https://data.humdata.org/dataset/cod-ab-gmb" target="_blank">HDX Gambia boundaries</a></p>
+  </div>
+
+  <div class="section">Export spatial data</div>
+  <button class="primary" id="exportGeo">EXPORT COMBINED GEOJSON</button>
+  <div style="height:8px"></div>
+  <button class="secondary" id="exportCSV">EXPORT SECTOR SUMMARY CSV</button>
+
+  <div class="section">Data interpretation</div>
+  <div class="notice">
+   Feature counts describe online mapped records, not verified
+   infrastructure totals, service accessibility or infrastructure quality.
+  </div>
+ </div>
+</section>
+</div>
+
+<footer>
+ <strong>PRODUCED BY ANSU SINGHATEH</strong>&nbsp; |
+ GIS Analyst | GIS / Cartography Unit | Gambia Bureau of Statistics
+ &nbsp;|&nbsp; SILKYSINGZ GEOAI
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+/* =========================================================
+   SILKYSINGZ GEOAI
+   THE GAMBIA | INFRASTRUCTURE INTELLIGENCE
+   Revised resilient online retrieval
+========================================================= */
+
+const SECTORS={
+ roads:{name:"Road infrastructure",color:"#CE1126"},
+ health:{name:"Health infrastructure",color:"#0C1C8C"},
+ education:{name:"Education infrastructure",color:"#3A7728"},
+ water:{name:"Water supply",color:"#0891b2"},
+ irrigation:{name:"Irrigation infrastructure",color:"#d97706"}
+};
+
+/* Prefer this endpoint, then retry alternatives. */
+const ENDPOINTS=[
+ "https://overpass.private.coffee/api/interpreter",
+ "https://overpass.kumi.systems/api/interpreter",
+ "https://overpass-api.de/api/interpreter"
+];
+
+/* Gambia national boundary lookup. */
+const AREA='area["ISO3166-1"="GM"][admin_level=2]';
+
+/* Lighter road request: primary through residential classes. */
+const QUERIES={
+ roads:`
+ [out:json][timeout:180][maxsize:536870912];
+ ${AREA}->.gambia;
+ way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential)$"](area.gambia);
+ out geom;
+ `,
+ health:`
+ [out:json][timeout:120][maxsize:268435456];
+ ${AREA}->.gambia;
+ nwr["amenity"~"^(hospital|clinic|doctors|dentist|health_post|pharmacy)$"](area.gambia);
+ out center geom;
+ `,
+ education:`
+ [out:json][timeout:120][maxsize:268435456];
+ ${AREA}->.gambia;
+ nwr["amenity"~"^(school|college|university|kindergarten)$"](area.gambia);
+ out center geom;
+ `,
+ water:`
+ [out:json][timeout:120][maxsize:268435456];
+ ${AREA}->.gambia;
+ (
+  nwr["man_made"~"^(water_well|water_tap|water_works|water_tower)$"](area.gambia);
+  nwr["amenity"~"^(drinking_water|water_point)$"](area.gambia);
+ );
+ out center geom;
+ `,
+ irrigation:`
+ [out:json][timeout:120][maxsize:268435456];
+ ${AREA}->.gambia;
+ (
+  nwr["irrigation"="yes"](area.gambia);
+  nwr["man_made"="irrigation"](area.gambia);
+  nwr["landuse"="irrigated"](area.gambia);
+  nwr["water"="irrigation"](area.gambia);
+ );
+ out center geom;
+ `
+};
+
+/* MAP INITIALISATION */
+const map=L.map("map",{zoomControl:true}).setView([13.45,-15.5],8);
+
+const BASEMAPS={
+ osm:L.tileLayer(
+  "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  {maxZoom:19,attribution:"© OpenStreetMap contributors"}
+ ),
+ satellite:L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {maxZoom:19,attribution:"Tiles © Esri"}
+ ),
+ terrain:L.tileLayer(
+  "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+  {maxZoom:17,attribution:"© OpenTopoMap"}
+ )
+};
+
+let activeBase=BASEMAPS.osm;
+activeBase.addTo(map);
+
+const groups={};
+const data={};
+const state={};
+
+Object.keys(SECTORS).forEach(key=>{
+ groups[key]=L.featureGroup().addTo(map);
+ data[key]=null;
+ state[key]="Not loaded";
+});
+
+/* STATUS LOG */
+const logEntries=[];
+
+function log(message,type="wait"){
+ const time=new Date().toLocaleTimeString();
+ logEntries.unshift({time,message,type});
+ if(logEntries.length>20)logEntries.pop();
+
+ document.getElementById("log").innerHTML=
+  logEntries.map(item=>`
+   <div class="log-entry ${item.type}">
+    <b>${item.time}</b> — ${escapeHTML(item.message)}
+   </div>
+  `).join("");
+}
+
+function escapeHTML(value){
+ return String(value??"")
+  .replaceAll("&","&amp;")
+  .replaceAll("<","&lt;")
+  .replaceAll(">","&gt;")
+  .replaceAll('"',"&quot;");
+}
+
+/* CONVERT RAW OSM JSON TO GEOJSON */
+function convertOSM(osm){
+ const features=[];
+
+ for(const element of (osm.elements||[])){
+  const tags=element.tags||{};
+  let geometry=null;
+  let type=null;
+
+  if(element.type==="node" &&
+     Number.isFinite(element.lon) &&
+     Number.isFinite(element.lat)){
+   geometry={
+    type:"Point",
+    coordinates:[element.lon,element.lat]
+   };
+   type="node";
+  }
+  else if(element.type==="way" &&
+          Array.isArray(element.geometry) &&
+          element.geometry.length>1){
+   const coordinates=element.geometry
+    .filter(p=>Number.isFinite(p.lon)&&Number.isFinite(p.lat))
+    .map(p=>[p.lon,p.lat]);
+
+   if(coordinates.length>1){
+    const first=coordinates[0];
+    const last=coordinates[coordinates.length-1];
+    const closed=first[0]===last[0]&&first[1]===last[1];
+
+    if(closed && coordinates.length>=4 &&
+       (tags.landuse||tags.natural||tags.leisure||tags.waterway)){
+     geometry={type:"Polygon",coordinates:[coordinates]};
+    }else{
+     geometry={type:"LineString",coordinates};
+    }
+    type="way";
+   }
+  }
+
+  /* A centre point is a safe fallback for OSM objects. */
+  if(!geometry && element.center &&
+     Number.isFinite(element.center.lon) &&
+     Number.isFinite(element.center.lat)){
+   geometry={
+    type:"Point",
+    coordinates:[element.center.lon,element.center.lat]
+   };
+   type=element.type;
+  }
+
+  if(geometry){
+   features.push({
+    type:"Feature",
+    id:`${element.type}/${element.id}`,
+    geometry,
+    properties:{
+     ...tags,
+     osm_id:element.id,
+     osm_type:element.type,
+     source:"OpenStreetMap"
+    }
+   });
+  }
+ }
+
+ return {
+  type:"FeatureCollection",
+  features,
+  metadata:{
+   source:"OpenStreetMap",
+   timestamp:osm.osm3s?.timestamp_osm_base||null
+  }
+ };
+}
+
+/* OVERPASS FETCH WITH TIMEOUT AND FALLBACK */
+async function requestEndpoint(endpoint,query){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),210000);
+
+ try{
+  const response=await fetch(endpoint,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/x-www-form-urlencoded;charset=UTF-8",
+    "Accept":"application/json"
+   },
+   body:"data="+encodeURIComponent(query),
+   signal:controller.signal
+  });
+
+  if(!response.ok){
+   throw new Error("HTTP "+response.status);
+  }
+
+  const text=await response.text();
+
+  if(!text || text.trim().startsWith("<")){
+   throw new Error("Server returned an invalid response.");
+  }
+
+  const json=JSON.parse(text);
+
+  if(!Array.isArray(json.elements)){
+   throw new Error("The response contains no OSM elements.");
+  }
+
+  return json;
+ }finally{
+  clearTimeout(timer);
+ }
+}
+
+async function fetchOSM(query){
+ let errors=[];
+
+ for(let i=0;i<ENDPOINTS.length;i++){
+  const endpoint=ENDPOINTS[i];
+  log("Trying data server "+(i+1)+" of "+ENDPOINTS.length);
+
+  try{
+   return await requestEndpoint(endpoint,query);
+  }catch(error){
+   errors.push(endpoint+": "+error.message);
+   log("Server "+(i+1)+" failed: "+error.message,"bad");
+  }
+ }
+
+ throw new Error(errors.join(" | "));
+}
+
+/* DRAW SECTOR */
+function sectorStyle(key){
+ return {
+  color:SECTORS[key].color,
+  weight:key==="roads"?2.5:2,
+  opacity:.9,
+  fillColor:SECTORS[key].color,
+  fillOpacity:.24
+ };
+}
+
+function popup(feature,key){
+ const props=feature.properties||{};
+ let html=`<b style="color:${SECTORS[key].color}">${SECTORS[key].name}</b>`;
+ html+="<hr>";
+
+ Object.entries(props)
+  .filter(([k,v])=>k!=="source"&&v!==null&&v!=="")
+  .slice(0,15)
+  .forEach(([k,v])=>{
+   html+=`<div style="font-size:11px;margin:3px 0">
+    <b>${escapeHTML(k)}:</b> ${escapeHTML(v)}
+   </div>`;
+  });
+
+ html+=`<small>Source: OpenStreetMap</small>`;
+ return html;
+}
+
+function createLayer(geojson,key){
+ return L.geoJSON(geojson,{
+  pointToLayer:(feature,latlng)=>{
+   return L.circleMarker(latlng,{
+    radius:5,
+    color:"#fff",
+    weight:1.5,
+    fillColor:SECTORS[key].color,
+    fillOpacity:.95
+   });
+  },
+  style:()=>sectorStyle(key),
+  onEachFeature:(feature,layer)=>{
+   layer.bindPopup(popup(feature,key));
+  }
+ });
+}
+
+/* LOAD ONE SECTOR */
+async function loadSector(key){
+ if(state[key]==="Loading")return;
+
+ state[key]="Loading";
+ const button=document.getElementById("load_"+key);
+
+ if(button){
+  button.disabled=true;
+  button.textContent="Loading...";
+ }
+
+ log("Retrieving "+SECTORS[key].name+"...");
+
+ try{
+  const raw=await fetchOSM(QUERIES[key]);
+  const geojson=convertOSM(raw);
+
+  data[key]=geojson;
+  groups[key].clearLayers();
+
+  const layer=createLayer(geojson,key);
+  groups[key].addLayer(layer);
+
+  if(!document.getElementById("visible_"+key).checked){
+   map.removeLayer(groups[key]);
+  }
+
+  state[key]="Loaded";
+  updateDashboard();
+
+  log(
+   SECTORS[key].name+" loaded: "+
+   geojson.features.length.toLocaleString()+" mapped objects.",
+   "good"
+  );
+
+ }catch(error){
+  state[key]="Failed";
+  log(SECTORS[key].name+" failed: "+error.message,"bad");
+  console.error("Sector loading error:",key,error);
+ }finally{
+  if(button){
+   button.disabled=false;
+   button.textContent="Load "+SECTORS[key].name;
+  }
+  updateDashboard();
+ }
+}
+
+/* LOAD ALL SECTORS SEQUENTIALLY */
+let loadingAll=false;
+
+async function loadAll(){
+ if(loadingAll)return;
+ loadingAll=true;
+
+ const button=document.getElementById("loadAll");
+ button.disabled=true;
+ button.textContent="LOADING ONLINE DATA...";
+
+ for(const key of Object.keys(SECTORS)){
+  if(state[key]!=="Loaded"){
+   await loadSector(key);
+  }
+ }
+
+ button.disabled=false;
+ button.textContent="LOAD ALL ONLINE DATA";
+ loadingAll=false;
+
+ const failed=Object.keys(state).filter(k=>state[k]==="Failed");
+ log(
+  failed.length
+   ? "Retrieval completed with failures: "+failed.join(", ")
+   : "All requested sector queries completed.",
+  failed.length?"bad":"good"
+ );
+}
+
+/* UPDATE ANALYTICS */
+function updateDashboard(){
+ let total=0;
+ const counts={};
+
+ Object.keys(SECTORS).forEach(key=>{
+  counts[key]=data[key]?.features?.length||0;
+  total+=counts[key];
+
+  const countLabel=document.getElementById("count_"+key);
+  countLabel.textContent=
+   state[key]==="Loading"?"...":
+   state[key]==="Failed"?"Error":
+   state[key]==="Not loaded"?"—":
+   counts[key].toLocaleString();
+
+  const visible=document.getElementById("visible_"+key).checked;
+
+  if(visible){
+   if(!map.hasLayer(groups[key]))groups[key].addTo(map);
+  }else{
+   if(map.hasLayer(groups[key]))map.removeLayer(groups[key]);
+  }
+ });
+
+ document.getElementById("total").textContent=total.toLocaleString();
+ document.getElementById("roads").textContent=counts.roads.toLocaleString();
+ document.getElementById("social").textContent=
+  (counts.health+counts.education).toLocaleString();
+ document.getElementById("water").textContent=
+  (counts.water+counts.irrigation).toLocaleString();
+ document.getElementById("mapFeatures").textContent=
+  total.toLocaleString()+" FEATURES";
+
+ const maximum=Math.max(1,...Object.values(counts));
+
+ document.getElementById("sectorStats").innerHTML=
+  Object.keys(SECTORS).map(key=>`
+   <div class="stat">
+    <div class="stat-head">
+     <span>${SECTORS[key].name}</span>
+     <b>${state[key]==="Not loaded"?"Not loaded":counts[key].toLocaleString()}</b>
+    </div>
+    <div class="track">
+     <div class="bar" style="
+      width:${counts[key]/maximum*100}%;
+      background:${SECTORS[key].color}"></div>
+    </div>
+   </div>
+  `).join("");
+
+ document.getElementById("legend").innerHTML=
+  Object.keys(SECTORS).map(key=>`
+   <div class="legend">
+    <span class="legend-dot" style="background:${SECTORS[key].color}"></span>
+    ${SECTORS[key].name}
+   </div>
+  `).join("");
+}
+
+/* CREATE INDIVIDUAL BUTTONS */
+function createButtons(){
+ const holder=document.getElementById("individualLoads");
+
+ Object.keys(SECTORS).forEach(key=>{
+  const button=document.createElement("button");
+  button.className="secondary";
+  button.id="load_"+key;
+  button.textContent="Load "+SECTORS[key].name;
+  button.style.marginBottom="7px";
+  button.addEventListener("click",()=>loadSector(key));
+  holder.appendChild(button);
+ });
+}
+
+/* VISIBILITY */
+Object.keys(SECTORS).forEach(key=>{
+ document.getElementById("visible_"+key)
+  .addEventListener("change",updateDashboard);
+});
+
+/* BASEMAP SWITCH */
+document.getElementById("basemap").addEventListener("change",event=>{
+ map.removeLayer(activeBase);
+ activeBase=BASEMAPS[event.target.value];
+ activeBase.addTo(map);
+});
+
+/* APPROXIMATE VIEW CENTRES FOR ORIENTATION ONLY */
+const VIEWS={
+ all:[[13.45,-15.5],8],
+ Banjul:[[13.45,-16.58],13],
+ Kanifing:[[13.45,-16.68],12],
+ Brikama:[[13.28,-16.65],10],
+ Kerewan:[[13.49,-16.1],9],
+ Mansakonko:[[13.42,-15.55],10],
+ Janjanbureh:[[13.53,-14.77],10],
+ Kuntaur:[[13.67,-14.89],10],
+ Basse:[[13.31,-14.21],10]
+};
+
+document.getElementById("area").addEventListener("change",event=>{
+ const view=VIEWS[event.target.value]||VIEWS.all;
+ map.setView(view[0],view[1]);
+});
+
+document.getElementById("zoomCountry").addEventListener("click",()=>{
+ map.setView([13.45,-15.5],8);
+});
+
+/* RETRY */
+document.getElementById("loadAll").addEventListener("click",loadAll);
+
+document.getElementById("reload").addEventListener("click",async()=>{
+ Object.keys(SECTORS).forEach(key=>{
+  if(state[key]!=="Loading"){
+   data[key]=null;
+   groups[key].clearLayers();
+   state[key]="Not loaded";
+  }
+ });
+ updateDashboard();
+ await loadAll();
+});
+
+/* EXPORT */
+function downloadFile(content,filename,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download=filename;
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+
+document.getElementById("exportGeo").addEventListener("click",()=>{
+ const features=[];
+
+ Object.keys(SECTORS).forEach(key=>{
+  if(data[key]?.features){
+   data[key].features.forEach(feature=>{
+    features.push({
+     ...feature,
+     properties:{
+      ...(feature.properties||{}),
+      infrastructure_sector:key
+     }
+    });
+   });
+  }
+ });
+
+ downloadFile(
+  JSON.stringify({type:"FeatureCollection",features},null,2),
+  "Gambia_Infrastructure_OSM.geojson",
+  "application/geo+json"
+ );
+});
+
+document.getElementById("exportCSV").addEventListener("click",()=>{
+ const rows=["sector,feature_count,retrieval_status,source"];
+
+ Object.keys(SECTORS).forEach(key=>{
+  rows.push(
+   `"${SECTORS[key].name}",${data[key]?.features?.length||0},"${state[key]}","OpenStreetMap"`
+  );
+ });
+
+ downloadFile(rows.join("\n"),"Gambia_Infrastructure_Summary.csv","text/csv");
+});
+
+/* START */
+createButtons();
+updateDashboard();
+log("Map ready. Starting automatic infrastructure retrieval.","good");
+
+window.addEventListener("load",()=>{
+ setTimeout(loadAll,1800);
+});
+</script>
+
+</body>
+</html>
